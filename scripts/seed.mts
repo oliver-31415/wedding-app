@@ -329,4 +329,13 @@ await job(doorsItem, 0, { title: "Best man speech", startTime: "19:30", endTime:
 await job(danceItem, 0, { title: "Hand the DJ the playlist", startTime: "20:45" }, [grace]);
 await job(doorsItem, 1, { title: "Collect the gifts and cards", notes: "Take them to Alex's mum's car." }, []);
 
+// guest list planning statuses (host only)
+{
+  const everyone = await db.select({ id: schema.guests.id }).from(schema.guests).where(eq(schema.guests.weddingId, weddingId));
+  const pattern = ["coming", "coming", "coming", "maybe", "coming", "cant_come", "maybe", "coming"] as const;
+  for (const [i, g] of everyone.entries()) {
+    if (i < pattern.length) await db.update(schema.guests).set({ listStatus: pattern[i] }).where(eq(schema.guests.id, g.id));
+  }
+}
+
 console.log("Seeded demo wedding /w/alex-and-sam — sign in as demo@example.com / wedding-demo (site password: bowral)");

@@ -349,6 +349,9 @@ export const households = sqliteTable(
   (t) => [index("households_wedding").on(t.weddingId)],
 );
 
+export const GUEST_LIST_STATUSES = ["coming", "maybe", "cant_come"] as const;
+export type GuestListStatus = (typeof GUEST_LIST_STATUSES)[number];
+
 export const guests = sqliteTable(
   "guests",
   {
@@ -368,6 +371,11 @@ export const guests = sqliteTable(
     isPlusOne: integer("is_plus_one", { mode: "boolean" })
       .notNull()
       .default(false),
+    /**
+     * The couple's own planning note on this person (host only, separate from
+     * RSVPs): coming / maybe invite / invited but can't come. Null = not set.
+     */
+    listStatus: text("list_status", { enum: GUEST_LIST_STATUSES }),
     position: position(),
     createdAt: createdAt(),
   },

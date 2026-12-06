@@ -48,8 +48,8 @@ describe("filterHouseholds", () => {
       plusOnesRemaining: 0,
       rsvpState: "complete",
       members: [
-        { id: "g1", firstName: "David", lastName: "Jones", email: "david@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-fam"], eventStatuses: [] },
-        { id: "g2", firstName: "Nathan", lastName: "Jones", email: null, ageGroup: "child", isPlusOne: false, tagIds: ["t-fam"], eventStatuses: [] },
+        { id: "g1", firstName: "David", lastName: "Jones", email: "david@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-fam"], eventStatuses: [], listStatus: "coming" },
+        { id: "g2", firstName: "Nathan", lastName: "Jones", email: null, ageGroup: "child", isPlusOne: false, tagIds: ["t-fam"], eventStatuses: [], listStatus: null },
       ],
     },
     {
@@ -59,7 +59,7 @@ describe("filterHouseholds", () => {
       plusOnesRemaining: 1,
       rsvpState: "not_started",
       members: [
-        { id: "g3", firstName: "José", lastName: "García", email: "jose@mail.test", ageGroup: "adult", isPlusOne: false, tagIds: ["t-friends"], eventStatuses: [] },
+        { id: "g3", firstName: "José", lastName: "García", email: "jose@mail.test", ageGroup: "adult", isPlusOne: false, tagIds: ["t-friends"], eventStatuses: [], listStatus: null },
       ],
     },
     {
@@ -69,8 +69,8 @@ describe("filterHouseholds", () => {
       plusOnesRemaining: 0,
       rsvpState: "partial",
       members: [
-        { id: "g4", firstName: "Robert", lastName: "Callahan", email: "rob@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-party", "t-friends"], eventStatuses: [] },
-        { id: "g5", firstName: "Maria", lastName: "Callahan", email: "maria@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-friends"], eventStatuses: [] },
+        { id: "g4", firstName: "Robert", lastName: "Callahan", email: "rob@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-party", "t-friends"], eventStatuses: [], listStatus: null },
+        { id: "g5", firstName: "Maria", lastName: "Callahan", email: "maria@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-friends"], eventStatuses: [], listStatus: null },
       ],
     },
   ];
@@ -78,6 +78,8 @@ describe("filterHouseholds", () => {
   it("matches by household label, member name (including accents), and email", () => {
     expect(filterHouseholds(sample, { query: "jones family" }).map((h) => h.id)).toEqual(["h1"]);
     expect(filterHouseholds(sample, { query: "nathan" }).map((h) => h.id)).toEqual(["h1"]);
+    expect(filterHouseholds(sample, { listStatus: "coming" }).map((h) => h.id)).toEqual(["h1"]);
+    expect(filterHouseholds(sample, { listStatus: "none" }).map((h) => h.id)).toEqual(["h1", "h2", "h3"]);
     expect(filterHouseholds(sample, { query: "jose garcia" }).map((h) => h.id)).toEqual(["h2"]);
     expect(filterHouseholds(sample, { query: "maria@example" }).map((h) => h.id)).toEqual(["h3"]);
   });

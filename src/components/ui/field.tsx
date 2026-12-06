@@ -2,7 +2,7 @@ import { cloneElement, isValidElement, type ComponentProps, type ReactElement, t
 import { cn } from "./cn";
 
 const control =
-  "w-full rounded-lg border border-control bg-surface px-3 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:bg-sunken aria-[invalid=true]:border-bad aria-[invalid=true]:focus-visible:ring-bad/30";
+  "w-full rounded-lg border border-control bg-surface px-3 text-sm text-ink pointer-coarse:text-base placeholder:text-ink-faint focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:bg-sunken aria-[invalid=true]:border-bad aria-[invalid=true]:focus-visible:ring-bad/30";
 
 /**
  * Label + control + hint/error. Pass the control as the single child and

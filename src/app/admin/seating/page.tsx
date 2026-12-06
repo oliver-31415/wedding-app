@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { deleteTableAction, seatGuestsAction, unseatGuestAction } from "@/app/admin/seating/actions";
 import { TableForm } from "@/components/admin/seating/table-forms";
 import {
@@ -36,7 +36,7 @@ function StatusBadge({ status }: { status: SeatingStatus }) {
 
 export default async function SeatingPage() {
   const { wedding } = await requireHost();
-  const [snapshot, tables, seats] = await Promise.all([
+  const [snapshot, tables, seats, cantCome] = await Promise.all([
     loadSnapshot(wedding.id),
     db
       .select()
@@ -44,9 +44,15 @@ export default async function SeatingPage() {
       .where(eq(schema.seatingTables.weddingId, wedding.id))
       .orderBy(asc(schema.seatingTables.position), asc(schema.seatingTables.createdAt)),
     db.select().from(schema.seatAssignments).where(eq(schema.seatAssignments.weddingId, wedding.id)),
+    db
+      .select({ id: schema.guests.id })
+      .from(schema.guests)
+      .where(and(eq(schema.guests.weddingId, wedding.id), eq(schema.guests.listStatus, "cant_come"))),
   ]);
 
   const candidates = seatingCandidates(snapshot);
+  // People the couple marked "Invited – can't come" on the guest list don't need a seat either.
+  for (const g of cantCome) candidates.delete(g.id);
   const stats = computeStats(snapshot);
   const dietary = new Map<string, string>();
   for (const q of stats.questions) {

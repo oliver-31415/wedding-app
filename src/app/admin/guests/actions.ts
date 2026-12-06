@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { requireHost } from "@/lib/auth";
 import { fail, ok, text, type ActionState } from "@/lib/forms";
+import { parseListStatus } from "@/lib/guests/list-status";
 import { isValidEmail } from "@/lib/guests/status";
 import { newId, newToken } from "@/lib/ids";
 import { saveRsvp } from "@/lib/rsvp/save";
@@ -418,4 +419,20 @@ export async function createTagInlineAction(
   revalidatePath("/admin/guests");
   revalidateWedding();
   return { ok: true, tag: { id, name }, existed: false };
+}
+
+/**
+ * Sets the couple's guest-list status (Coming / Maybe invite / Invited – can't
+ * come) for one or more guests (`guestId` repeated). Blank clears it.
+ */
+export async function setListStatusAction(formData: FormData): Promise<void> {
+  const { wedding } = await requireHost();
+  const status = parseListStatus(text(formData, "status"));
+  const guestIds = formData.getAll("guestId").map(String).filter(Boolean);
+  if (status === undefined || guestIds.length === 0) return;
+  await db
+    .update(schema.guests)
+    .set({ listStatus: status })
+    .where(and(inArray(schema.guests.id, guestIds), eq(schema.guests.weddingId, wedding.id)));
+  revalidateWedding();
 }
