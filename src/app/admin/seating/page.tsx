@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, or } from "drizzle-orm";
 import { deleteTableAction, seatGuestsAction, unseatGuestAction } from "@/app/admin/seating/actions";
 import { TableForm } from "@/components/admin/seating/table-forms";
 import {
@@ -47,11 +47,17 @@ export default async function SeatingPage() {
     db
       .select({ id: schema.guests.id })
       .from(schema.guests)
-      .where(and(eq(schema.guests.weddingId, wedding.id), eq(schema.guests.listStatus, "cant_come"))),
+      .where(
+        and(
+          eq(schema.guests.weddingId, wedding.id),
+          or(eq(schema.guests.invitedTo, "ceremony"), eq(schema.guests.receptionStatus, "cant_come")),
+        ),
+      ),
   ]);
 
   const candidates = seatingCandidates(snapshot);
-  // People the couple marked "Invited – can't come" on the guest list don't need a seat either.
+  // Reception seating: skip ceremony-only guests and anyone the couple marked
+  // "Invited – can't come" for the reception on the guest list.
   for (const g of cantCome) candidates.delete(g.id);
   const stats = computeStats(snapshot);
   const dietary = new Map<string, string>();

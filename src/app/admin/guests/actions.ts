@@ -7,7 +7,8 @@ import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { requireHost } from "@/lib/auth";
 import { fail, ok, text, type ActionState } from "@/lib/forms";
-import { parseListStatus } from "@/lib/guests/list-status";
+import { parseInvitedTo, parseListStatus } from "@/lib/guests/list-status";
+import type { GuestInvitedTo } from "@/db/schema";
 import { isValidEmail } from "@/lib/guests/status";
 import { newId, newToken } from "@/lib/ids";
 import { saveRsvp } from "@/lib/rsvp/save";
@@ -21,6 +22,7 @@ type MemberInput = {
   phone: string | null;
   ageGroup: "adult" | "child";
   tagIds: string[];
+  invitedTo: GuestInvitedTo;
 };
 
 type ParsedHouseholdForm = {
@@ -90,6 +92,7 @@ function parseHouseholdForm(formData: FormData): { data: ParsedHouseholdForm; er
         phone: phoneRaw || null,
         ageGroup: isChild ? "child" : "adult",
         tagIds,
+        invitedTo: parseInvitedTo(typeof m.invitedTo === "string" ? m.invitedTo : null) ?? "ceremony_reception",
       });
     });
   }
@@ -152,6 +155,7 @@ export async function createHouseholdAction(_prev: ActionState, formData: FormDa
         email: m.email,
         phone: m.phone,
         ageGroup: m.ageGroup,
+        invitedTo: m.invitedTo,
         isPlusOne: false,
         position,
       });
@@ -233,6 +237,7 @@ export async function updateHouseholdAction(
             email: m.email,
             phone: m.phone,
             ageGroup: m.ageGroup,
+            invitedTo: m.invitedTo,
             position,
           })
           .where(
@@ -257,6 +262,7 @@ export async function updateHouseholdAction(
           email: m.email,
           phone: m.phone,
           ageGroup: m.ageGroup,
+          invitedTo: m.invitedTo,
           isPlusOne: false,
           position,
         });
@@ -423,16 +429,31 @@ export async function createTagInlineAction(
 
 /**
  * Sets the couple's guest-list status (Coming / Maybe invite / Invited – can't
- * come) for one or more guests (`guestId` repeated). Blank clears it.
+ * come) for the ceremony or the reception (`part`), for one or more guests
+ * (`guestId` repeated). Blank clears it.
  */
 export async function setListStatusAction(formData: FormData): Promise<void> {
   const { wedding } = await requireHost();
+  const part = text(formData, "part");
   const status = parseListStatus(text(formData, "status"));
   const guestIds = formData.getAll("guestId").map(String).filter(Boolean);
-  if (status === undefined || guestIds.length === 0) return;
+  if ((part !== "ceremony" && part !== "reception") || status === undefined || guestIds.length === 0) return;
   await db
     .update(schema.guests)
-    .set({ listStatus: status })
+    .set(part === "ceremony" ? { ceremonyStatus: status } : { receptionStatus: status })
+    .where(and(inArray(schema.guests.id, guestIds), eq(schema.guests.weddingId, wedding.id)));
+  revalidateWedding();
+}
+
+/** Moves guests between "Ceremony + reception" and "Ceremony only" on the planning list. */
+export async function setInvitedToAction(formData: FormData): Promise<void> {
+  const { wedding } = await requireHost();
+  const invitedTo = parseInvitedTo(text(formData, "invitedTo"));
+  const guestIds = formData.getAll("guestId").map(String).filter(Boolean);
+  if (!invitedTo || guestIds.length === 0) return;
+  await db
+    .update(schema.guests)
+    .set({ invitedTo })
     .where(and(inArray(schema.guests.id, guestIds), eq(schema.guests.weddingId, wedding.id)));
   revalidateWedding();
 }

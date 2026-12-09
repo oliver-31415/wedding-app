@@ -351,6 +351,9 @@ export const households = sqliteTable(
 
 export const GUEST_LIST_STATUSES = ["coming", "maybe", "cant_come"] as const;
 export type GuestListStatus = (typeof GUEST_LIST_STATUSES)[number];
+export const GUEST_INVITED_TO = ["ceremony_reception", "ceremony"] as const;
+export type GuestInvitedTo = (typeof GUEST_INVITED_TO)[number];
+export type GuestListPart = "ceremony" | "reception";
 
 export const guests = sqliteTable(
   "guests",
@@ -372,10 +375,20 @@ export const guests = sqliteTable(
       .notNull()
       .default(false),
     /**
-     * The couple's own planning note on this person (host only, separate from
-     * RSVPs): coming / maybe invite / invited but can't come. Null = not set.
+     * The couple's own planning list (host only, separate from RSVPs and from
+     * event invitations): is this person on the list for the ceremony and
+     * reception, or the ceremony only?
      */
-    listStatus: text("list_status", { enum: GUEST_LIST_STATUSES }),
+    invitedTo: text("invited_to", { enum: GUEST_INVITED_TO })
+      .notNull()
+      .default("ceremony_reception"),
+    /** Planning status for the ceremony: coming / maybe invite / invited but can't come. Null = not set. */
+    ceremonyStatus: text("ceremony_status", { enum: GUEST_LIST_STATUSES }),
+    /**
+     * Planning status for the reception (same choices). Ignored for
+     * ceremony-only guests. Column keeps its original name, list_status.
+     */
+    receptionStatus: text("list_status", { enum: GUEST_LIST_STATUSES }),
     position: position(),
     createdAt: createdAt(),
   },

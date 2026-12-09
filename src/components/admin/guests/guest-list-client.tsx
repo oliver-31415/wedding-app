@@ -17,9 +17,15 @@ import {
   Th,
   cn,
 } from "@/components/ui";
-import { ListStatusSelect } from "@/components/admin/guests/list-status";
-import type { GuestListStatus } from "@/db/schema";
-import { filterHouseholds, type GuestListEventStatus, type GuestListHousehold } from "@/lib/guests/filter";
+import { InvitedToSelect, ListStatusSelect, PartPicker, shared } from "@/components/admin/guests/list-status";
+import type { GuestInvitedTo } from "@/db/schema";
+import {
+  filterHouseholds,
+  type GuestFilter,
+  type GuestListEventStatus,
+  type GuestListHousehold,
+  type GuestListMember,
+} from "@/lib/guests/filter";
 import { GUEST_EVENT_STATUS_META, HOUSEHOLD_STATE_META } from "@/lib/guests/status";
 import type { HouseholdRsvpState } from "@/lib/rsvp/model";
 
@@ -64,6 +70,67 @@ function EventStatusChips({ statuses }: { statuses: GuestListEventStatus[] }) {
   );
 }
 
+type ListStatusFilter = NonNullable<GuestFilter["listStatus"]>;
+
+/** Invited-to + ceremony + reception pickers for one person. */
+function MemberPlanPickers({ m }: { m: GuestListMember }) {
+  const name = `${m.firstName} ${m.lastName}`;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <InvitedToSelect guestIds={[m.id]} value={m.invitedTo} label={`Invited to – ${name}`} />
+      <PartPicker part="ceremony">
+        <ListStatusSelect guestIds={[m.id]} part="ceremony" value={m.ceremonyStatus} label={`Ceremony status for ${name}`} />
+      </PartPicker>
+      {m.invitedTo === "ceremony_reception" && (
+        <PartPicker part="reception">
+          <ListStatusSelect guestIds={[m.id]} part="reception" value={m.receptionStatus} label={`Reception status for ${name}`} />
+        </PartPicker>
+      )}
+    </div>
+  );
+}
+
+/** "Set everyone…" pickers for a household of more than one. */
+function HouseholdPlanPickers({ h }: { h: GuestListHousehold }) {
+  const receptionMembers = h.members.filter((m) => m.invitedTo === "ceremony_reception");
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span className="text-xs font-medium text-ink-muted">Everyone:</span>
+      <InvitedToSelect
+        guestIds={h.members.map((m) => m.id)}
+        value={shared(h.members.map((m) => m.invitedTo))}
+        label={`Invited to – everyone in ${h.label}`}
+      />
+      <PartPicker part="ceremony">
+        <ListStatusSelect
+          guestIds={h.members.map((m) => m.id)}
+          part="ceremony"
+          value={shared(h.members.map((m) => m.ceremonyStatus))}
+          label={`Ceremony status for everyone in ${h.label}`}
+          placeholder="Set everyone…"
+        />
+      </PartPicker>
+      {receptionMembers.length > 0 && (
+        <PartPicker part="reception">
+          <ListStatusSelect
+            guestIds={receptionMembers.map((m) => m.id)}
+            part="reception"
+            value={shared(receptionMembers.map((m) => m.receptionStatus))}
+            label={`Reception status for everyone in ${h.label}`}
+            placeholder="Set everyone…"
+          />
+        </PartPicker>
+      )}
+    </div>
+  );
+}
+
+const SECTIONS: { value: GuestInvitedTo | "all"; label: string }[] = [
+  { value: "all", label: "Everyone" },
+  { value: "ceremony_reception", label: "Ceremony + reception" },
+  { value: "ceremony", label: "Ceremony only" },
+];
+
 export function GuestListClient({
   households,
   tags,
@@ -77,16 +144,26 @@ export function GuestListClient({
   const [query, setQuery] = useState("");
   const [tagId, setTagId] = useState("all");
   const [rsvpState, setRsvpState] = useState<HouseholdRsvpState | "all">("all");
-  const [listStatus, setListStatus] = useState<GuestListStatus | "none" | "all">("all");
+  const [listStatus, setListStatus] = useState<ListStatusFilter>("all");
+  const [invitedTo, setInvitedTo] = useState<GuestInvitedTo | "all">("all");
 
   const tagNameById = useMemo(() => new Map(tags.map((t) => [t.id, t.name])), [tags]);
 
   const filtered = useMemo(
-    () => filterHouseholds(households, { query, tagId, rsvpState, listStatus }),
-    [households, query, tagId, rsvpState, listStatus],
+    () => filterHouseholds(households, { query, tagId, rsvpState, listStatus, invitedTo }),
+    [households, query, tagId, rsvpState, listStatus, invitedTo],
   );
 
+  const peopleIn = (section: GuestInvitedTo | "all") =>
+    households.reduce((n, h) => n + h.members.filter((m) => section === "all" || m.invitedTo === section).length, 0);
+
   const hasFilters = query.trim() !== "" || tagId !== "all" || rsvpState !== "all" || listStatus !== "all";
+  const clearFilters = () => {
+    setQuery("");
+    setTagId("all");
+    setRsvpState("all");
+    setListStatus("all");
+  };
 
   if (households.length === 0) {
     return (
@@ -109,6 +186,31 @@ export function GuestListClient({
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="tablist" aria-label="Guest list section" className="flex flex-wrap gap-1 rounded-full bg-sunken p-1">
+          {SECTIONS.map((s) => (
+            <button
+              key={s.value}
+              type="button"
+              role="tab"
+              aria-selected={invitedTo === s.value}
+              onClick={() => setInvitedTo(s.value)}
+              className={cn(
+                "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                invitedTo === s.value ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink",
+              )}
+            >
+              {s.label} <span className="tabular-nums text-ink-muted">{peopleIn(s.value)}</span>
+            </button>
+          ))}
+        </div>
+        {invitedTo === "ceremony" && (
+          <LinkButton href="/admin/guests/new?invitedTo=ceremony" variant="secondary" size="sm">
+            Add ceremony-only guests
+          </LinkButton>
+        )}
+      </div>
+
       <Card>
         <CardBody className="py-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_11rem_12rem_12rem]">
@@ -140,14 +242,18 @@ export function GuestListClient({
             </Select>
             <Select
               value={listStatus}
-              onChange={(e) => setListStatus(e.target.value as GuestListStatus | "none" | "all")}
+              onChange={(e) => setListStatus(e.target.value as ListStatusFilter)}
               aria-label="Filter by coming / maybe"
             >
               <option value="all">Coming, maybe &amp; all</option>
-              <option value="coming">Coming</option>
-              <option value="maybe">Maybe invite</option>
-              <option value="cant_come">Invited – can’t come</option>
-              <option value="none">No status yet</option>
+              {(["ceremony", "reception"] as const).map((part) => (
+                <optgroup key={part} label={part === "ceremony" ? "Ceremony" : "Reception"}>
+                  <option value={`${part}:coming`}>{part === "ceremony" ? "Ceremony" : "Reception"}: Coming</option>
+                  <option value={`${part}:maybe`}>{part === "ceremony" ? "Ceremony" : "Reception"}: Maybe invite</option>
+                  <option value={`${part}:cant_come`}>{part === "ceremony" ? "Ceremony" : "Reception"}: Can’t come</option>
+                  <option value={`${part}:none`}>{part === "ceremony" ? "Ceremony" : "Reception"}: No status yet</option>
+                </optgroup>
+              ))}
             </Select>
           </div>
 
@@ -156,16 +262,7 @@ export function GuestListClient({
               <span>
                 Showing {filtered.length} of {households.length} {households.length === 1 ? "household" : "households"}
               </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setQuery("");
-                  setTagId("all");
-                  setRsvpState("all");
-                  setListStatus("all");
-                }}
-              >
+              <Button variant="ghost" size="sm" onClick={clearFilters}>
                 Clear filters
               </Button>
             </div>
@@ -173,7 +270,17 @@ export function GuestListClient({
         </CardBody>
       </Card>
 
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && !hasFilters && invitedTo === "ceremony" ? (
+        <EmptyState
+          title="No ceremony-only guests yet"
+          body="Add people who are coming to the ceremony but not the reception, or switch someone already on your list to “Ceremony only” with the picker next to their name."
+          action={
+            <LinkButton href="/admin/guests/new?invitedTo=ceremony" variant="primary">
+              Add ceremony-only guests
+            </LinkButton>
+          }
+        />
+      ) : filtered.length === 0 ? (
         <EmptyState
           title="No matching households"
           body="Try a different search or clear your filters to see everyone."
@@ -181,10 +288,8 @@ export function GuestListClient({
             <Button
               variant="secondary"
               onClick={() => {
-                setQuery("");
-                setTagId("all");
-                setRsvpState("all");
-                setListStatus("all");
+                clearFilters();
+                setInvitedTo("all");
               }}
             >
               Clear filters
@@ -231,30 +336,25 @@ export function GuestListClient({
                             >
                               {h.label}
                             </Link>
-                            {h.members.length > 1 && (
-                              <ListStatusSelect
-                                guestIds={h.members.map((m) => m.id)}
-                                value={h.members.every((m) => m.listStatus === h.members[0].listStatus) ? h.members[0].listStatus : null}
-                                label={`Status for everyone in ${h.label}`}
-                                placeholder="Set everyone…"
-                              />
-                            )}
                             {h.plusOnesRemaining > 0 && (
                               <span className="text-xs text-ink-muted">
                                 +{h.plusOnesRemaining} unnamed {h.plusOnesRemaining === 1 ? "plus-one" : "plus-ones"}
                               </span>
                             )}
                           </div>
-                          <ul className="space-y-1">
+                          {h.members.length > 1 && <HouseholdPlanPickers h={h} />}
+                          <ul className="space-y-2">
                             {h.members.map((m) => (
-                              <li key={m.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                                <ListStatusSelect guestIds={[m.id]} value={m.listStatus} label={`Status for ${m.firstName} ${m.lastName}`} />
-                                <span className="text-ink">
-                                  {m.firstName} {m.lastName}
-                                </span>
-                                {m.ageGroup === "child" && <Badge tone="info">Child</Badge>}
-                                {m.isPlusOne && <Badge tone="brand">Plus-one</Badge>}
-                                {m.email && <span className="text-xs text-ink-muted">{m.email}</span>}
+                              <li key={m.id} className="space-y-1.5 text-sm">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                  <span className="font-medium text-ink">
+                                    {m.firstName} {m.lastName}
+                                  </span>
+                                  {m.ageGroup === "child" && <Badge tone="info">Child</Badge>}
+                                  {m.isPlusOne && <Badge tone="brand">Plus-one</Badge>}
+                                  {m.email && <span className="text-xs text-ink-muted">{m.email}</span>}
+                                </div>
+                                <MemberPlanPickers m={m} />
                               </li>
                             ))}
                           </ul>
@@ -341,12 +441,7 @@ export function GuestListClient({
                   </div>
                   {h.members.length > 1 && (
                     <div className="mt-2">
-                      <ListStatusSelect
-                        guestIds={h.members.map((m) => m.id)}
-                        value={h.members.every((m) => m.listStatus === h.members[0].listStatus) ? h.members[0].listStatus : null}
-                        label={`Status for everyone in ${h.label}`}
-                        placeholder="Set everyone…"
-                      />
+                      <HouseholdPlanPickers h={h} />
                     </div>
                   )}
 
@@ -361,12 +456,10 @@ export function GuestListClient({
                             <span className="font-medium text-ink">
                               {m.firstName} {m.lastName}
                             </span>
-                            <span className="ml-auto">
-                              <ListStatusSelect guestIds={[m.id]} value={m.listStatus} label={`Status for ${m.firstName} ${m.lastName}`} />
-                            </span>
                             {m.ageGroup === "child" && <Badge tone="info">Child</Badge>}
                             {m.isPlusOne && <Badge tone="brand">Plus-one</Badge>}
                           </div>
+                          <MemberPlanPickers m={m} />
                           {m.email && <p className="truncate text-xs text-ink-muted">{m.email}</p>}
                           {memberTags.length > 0 && (
                             <div className="flex flex-wrap gap-1">

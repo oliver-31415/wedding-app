@@ -12,6 +12,7 @@ import {
   Field,
   FormMessage,
   Input,
+  Select,
   SubmitButton,
   Textarea,
   cn,
@@ -23,6 +24,8 @@ import {
   removePlusOneAction,
   updateHouseholdAction,
 } from "@/app/admin/guests/actions";
+import type { GuestInvitedTo } from "@/db/schema";
+import { GUEST_INVITED_TO } from "@/lib/status-words";
 
 export type HouseholdMemberDraft = {
   key: string;
@@ -33,6 +36,7 @@ export type HouseholdMemberDraft = {
   phone: string;
   isChild: boolean;
   tagIds: string[];
+  invitedTo: GuestInvitedTo;
 };
 
 export type InitialHouseholdData = {
@@ -50,9 +54,10 @@ export type InitialHouseholdData = {
 type TagOption = { id: string; name: string };
 type PlusOneSummary = { id: string; firstName: string; lastName: string };
 
-function makeBlankMember(key: string): HouseholdMemberDraft {
+function makeBlankMember(key: string, invitedTo: GuestInvitedTo = "ceremony_reception"): HouseholdMemberDraft {
   return {
     key,
+    invitedTo,
     firstName: "",
     lastName: "",
     email: "",
@@ -69,8 +74,11 @@ export function HouseholdForm({
   initialMembers,
   plusOnes = [],
   tags,
+  defaultInvitedTo = "ceremony_reception",
 }: {
   mode: "create" | "edit";
+  /** What new guests start as ("Add ceremony-only guests" passes "ceremony"). */
+  defaultInvitedTo?: GuestInvitedTo;
   householdId?: string;
   initialHousehold?: InitialHouseholdData;
   initialMembers?: Omit<HouseholdMemberDraft, "key">[];
@@ -84,7 +92,7 @@ export function HouseholdForm({
     if (initialMembers && initialMembers.length > 0) {
       return initialMembers.map((m, idx) => ({ ...m, key: m.id ?? `init-${idx}` }));
     }
-    return [makeBlankMember("init-0")];
+    return [makeBlankMember("init-0", defaultInvitedTo)];
   });
 
   // Sync members with fresh server data after a successful save so newly created
@@ -129,7 +137,7 @@ export function HouseholdForm({
   }
 
   function addMember() {
-    setMembers((prev) => [...prev, makeBlankMember(newKey())]);
+    setMembers((prev) => [...prev, makeBlankMember(newKey(), prev.at(-1)?.invitedTo ?? defaultInvitedTo)]);
   }
 
   function removeMember(index: number) {
@@ -174,6 +182,7 @@ export function HouseholdForm({
       phone: m.phone,
       isChild: m.isChild,
       tagIds: m.tagIds,
+      invitedTo: m.invitedTo,
     })),
   );
 
@@ -275,6 +284,25 @@ export function HouseholdForm({
                           />
                         </Field>
                       </div>
+
+                      <Field
+                        label="Invited to"
+                        htmlFor={`m-${index}-invited`}
+                        hint="For your planning list. Coming / maybe is tracked separately for the ceremony and reception."
+                      >
+                        <Select
+                          id={`m-${index}-invited`}
+                          value={member.invitedTo}
+                          onChange={(e) => updateMember(index, { invitedTo: e.target.value as GuestInvitedTo })}
+                          className="w-full sm:w-64"
+                        >
+                          {(Object.keys(GUEST_INVITED_TO) as GuestInvitedTo[]).map((v) => (
+                            <option key={v} value={v}>
+                              {GUEST_INVITED_TO[v]}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
 
                       <Checkbox
                         label="Child"
