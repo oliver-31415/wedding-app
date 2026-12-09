@@ -21,9 +21,9 @@ export function RunItemForm({ item }: { item?: RunItem }) {
   const e = state?.errors ?? {};
   const k = item?.id ?? "new";
   return (
-    <form ref={ref} action={action} className="space-y-3">
+    <form ref={ref} action={action} className="@container space-y-3">
       {item && <input type="hidden" name="id" value={item.id} />}
-      <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
+      <div className="grid gap-3 @md:grid-cols-[8rem_1fr]">
         <Field label="Time" htmlFor={`rt-${k}`} optional error={e.time}>
           <Input id={`rt-${k}`} name="time" type="time" defaultValue={item?.time ?? ""} invalid={!!e.time} />
         </Field>
@@ -31,7 +31,7 @@ export function RunItemForm({ item }: { item?: RunItem }) {
           <Input id={`rw-${k}`} name="title" defaultValue={item?.title ?? ""} placeholder="e.g. Ceremony begins" invalid={!!e.title} />
         </Field>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @md:grid-cols-2">
         <Field label="Where" htmlFor={`rl-${k}`} optional>
           <Input id={`rl-${k}`} name="location" defaultValue={item?.location ?? ""} placeholder="e.g. Garden lawn" />
         </Field>
@@ -58,9 +58,9 @@ export function SongForm({ song, moments }: { song?: Song; moments: string[] }) 
   const e = state?.errors ?? {};
   const k = song?.id ?? "new";
   return (
-    <form ref={ref} action={action} className="space-y-3">
+    <form ref={ref} action={action} className="@container space-y-3">
       {song && <input type="hidden" name="id" value={song.id} />}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 @xl:grid-cols-3">
         <Field label="Song" htmlFor={`st-${k}`} error={e.title}>
           <Input id={`st-${k}`} name="title" defaultValue={song?.title ?? ""} invalid={!!e.title} />
         </Field>
@@ -100,9 +100,9 @@ export function PartForm({ songId, part }: { songId?: string; part?: SongPart })
   const k = part?.id ?? `new-${songId}`;
   const limitMb = MAX_SHEET_BYTES / 1024 / 1024;
   return (
-    <form ref={ref} action={action} className="space-y-3">
+    <form ref={ref} action={action} className="@container space-y-3">
       {part ? <input type="hidden" name="id" value={part.id} /> : <input type="hidden" name="songId" value={songId} />}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @md:grid-cols-2">
         <Field label="Instrument" htmlFor={`pi-${k}`} error={e.instrument}>
           <Input
             id={`pi-${k}`}

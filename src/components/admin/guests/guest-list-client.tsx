@@ -17,6 +17,8 @@ import {
   Th,
   cn,
 } from "@/components/ui";
+import { ListStatusSelect } from "@/components/admin/guests/list-status";
+import type { GuestListStatus } from "@/db/schema";
 import { filterHouseholds, type GuestListEventStatus, type GuestListHousehold } from "@/lib/guests/filter";
 import { GUEST_EVENT_STATUS_META, HOUSEHOLD_STATE_META } from "@/lib/guests/status";
 import type { HouseholdRsvpState } from "@/lib/rsvp/model";
@@ -75,15 +77,16 @@ export function GuestListClient({
   const [query, setQuery] = useState("");
   const [tagId, setTagId] = useState("all");
   const [rsvpState, setRsvpState] = useState<HouseholdRsvpState | "all">("all");
+  const [listStatus, setListStatus] = useState<GuestListStatus | "none" | "all">("all");
 
   const tagNameById = useMemo(() => new Map(tags.map((t) => [t.id, t.name])), [tags]);
 
   const filtered = useMemo(
-    () => filterHouseholds(households, { query, tagId, rsvpState }),
-    [households, query, tagId, rsvpState],
+    () => filterHouseholds(households, { query, tagId, rsvpState, listStatus }),
+    [households, query, tagId, rsvpState, listStatus],
   );
 
-  const hasFilters = query.trim() !== "" || tagId !== "all" || rsvpState !== "all";
+  const hasFilters = query.trim() !== "" || tagId !== "all" || rsvpState !== "all" || listStatus !== "all";
 
   if (households.length === 0) {
     return (
@@ -108,7 +111,7 @@ export function GuestListClient({
     <div className="space-y-4">
       <Card>
         <CardBody className="py-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_13rem]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_11rem_12rem_12rem]">
             <Input
               type="search"
               value={query}
@@ -135,6 +138,17 @@ export function GuestListClient({
               <option value="not_started">Awaiting reply</option>
               <option value="none">No RSVP needed</option>
             </Select>
+            <Select
+              value={listStatus}
+              onChange={(e) => setListStatus(e.target.value as GuestListStatus | "none" | "all")}
+              aria-label="Filter by coming / maybe"
+            >
+              <option value="all">Coming, maybe &amp; all</option>
+              <option value="coming">Coming</option>
+              <option value="maybe">Maybe invite</option>
+              <option value="cant_come">Invited – can’t come</option>
+              <option value="none">No status yet</option>
+            </Select>
           </div>
 
           {hasFilters && (
@@ -149,6 +163,7 @@ export function GuestListClient({
                   setQuery("");
                   setTagId("all");
                   setRsvpState("all");
+                  setListStatus("all");
                 }}
               >
                 Clear filters
@@ -169,6 +184,7 @@ export function GuestListClient({
                 setQuery("");
                 setTagId("all");
                 setRsvpState("all");
+                setListStatus("all");
               }}
             >
               Clear filters
@@ -201,7 +217,7 @@ export function GuestListClient({
                     <tr
                       key={h.id}
                       onClick={(e) => {
-                        if ((e.target as HTMLElement).closest("a, button")) return;
+                        if ((e.target as HTMLElement).closest("a, button, select")) return;
                         router.push(`/admin/guests/${h.id}`);
                       }}
                       className="cursor-pointer transition-colors hover:bg-sunken/60"
@@ -215,6 +231,14 @@ export function GuestListClient({
                             >
                               {h.label}
                             </Link>
+                            {h.members.length > 1 && (
+                              <ListStatusSelect
+                                guestIds={h.members.map((m) => m.id)}
+                                value={h.members.every((m) => m.listStatus === h.members[0].listStatus) ? h.members[0].listStatus : null}
+                                label={`Status for everyone in ${h.label}`}
+                                placeholder="Set everyone…"
+                              />
+                            )}
                             {h.plusOnesRemaining > 0 && (
                               <span className="text-xs text-ink-muted">
                                 +{h.plusOnesRemaining} unnamed {h.plusOnesRemaining === 1 ? "plus-one" : "plus-ones"}
@@ -223,7 +247,8 @@ export function GuestListClient({
                           </div>
                           <ul className="space-y-1">
                             {h.members.map((m) => (
-                              <li key={m.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+                              <li key={m.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                                <ListStatusSelect guestIds={[m.id]} value={m.listStatus} label={`Status for ${m.firstName} ${m.lastName}`} />
                                 <span className="text-ink">
                                   {m.firstName} {m.lastName}
                                 </span>
@@ -297,14 +322,15 @@ export function GuestListClient({
             {filtered.map((h) => {
               const stateMeta = HOUSEHOLD_STATE_META[h.rsvpState];
               return (
-                <Link
+                <div
                   key={h.id}
-                  href={`/admin/guests/${h.id}`}
-                  className="block rounded-[var(--radius-card)] border border-line bg-surface p-4 transition-colors hover:border-line-strong"
+                  className="rounded-[var(--radius-card)] border border-line bg-surface p-4"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-medium text-ink">{h.label}</p>
+                      <Link href={`/admin/guests/${h.id}`} className="font-medium text-ink underline-offset-2 hover:text-brand hover:underline">
+                        {h.label} <span aria-hidden className="text-ink-muted">›</span>
+                      </Link>
                       {h.plusOnesRemaining > 0 && (
                         <p className="text-xs text-ink-muted">
                           +{h.plusOnesRemaining} unnamed {h.plusOnesRemaining === 1 ? "plus-one" : "plus-ones"}
@@ -313,8 +339,18 @@ export function GuestListClient({
                     </div>
                     <Badge tone={stateMeta.tone}>{stateMeta.label}</Badge>
                   </div>
+                  {h.members.length > 1 && (
+                    <div className="mt-2">
+                      <ListStatusSelect
+                        guestIds={h.members.map((m) => m.id)}
+                        value={h.members.every((m) => m.listStatus === h.members[0].listStatus) ? h.members[0].listStatus : null}
+                        label={`Status for everyone in ${h.label}`}
+                        placeholder="Set everyone…"
+                      />
+                    </div>
+                  )}
 
-                  <ul className="mt-3 space-y-2.5 border-t border-line pt-3">
+                  <ul className="mt-3 space-y-3 border-t border-line pt-3">
                     {h.members.map((m) => {
                       const memberTags = m.tagIds
                         .map((id) => tagNameById.get(id))
@@ -324,6 +360,9 @@ export function GuestListClient({
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-medium text-ink">
                               {m.firstName} {m.lastName}
+                            </span>
+                            <span className="ml-auto">
+                              <ListStatusSelect guestIds={[m.id]} value={m.listStatus} label={`Status for ${m.firstName} ${m.lastName}`} />
                             </span>
                             {m.ageGroup === "child" && <Badge tone="info">Child</Badge>}
                             {m.isPlusOne && <Badge tone="brand">Plus-one</Badge>}
@@ -343,7 +382,7 @@ export function GuestListClient({
                       );
                     })}
                   </ul>
-                </Link>
+                </div>
               );
             })}
           </div>

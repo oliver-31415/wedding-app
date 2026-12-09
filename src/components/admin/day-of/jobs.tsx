@@ -153,7 +153,7 @@ function JobForm({
   const idp = job ? `job-${job.id}` : `job-new-${item.id}`;
 
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} className="@container space-y-3">
       <input type="hidden" name="itemId" value={item.id} />
       {job && <input type="hidden" name="jobId" value={job.id} />}
       <p className="text-sm font-semibold text-ink">{job ? "Edit job" : "Add a job"}</p>
@@ -172,7 +172,7 @@ function JobForm({
         />
       </Field>
 
-      <div className="grid gap-3 sm:max-w-sm sm:grid-cols-2">
+      <div className="grid gap-3 @md:max-w-sm @md:grid-cols-2">
         <Field label="Start" htmlFor={`${idp}-start`} optional error={state?.errors?.startTime}>
           <Input
             id={`${idp}-start`}
@@ -212,7 +212,7 @@ function JobForm({
           </p>
         ) : (
           <>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 @md:grid-cols-2">
               {helpers.map((h) => (
                 <Checkbox
                   key={h.id}

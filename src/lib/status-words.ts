@@ -60,3 +60,10 @@ export const PAYMENT_STATE: Record<"paid" | "overdue" | "due_soon" | "upcoming" 
   upcoming: { label: "Upcoming", tone: "neutral" },
   no_date: { label: "No due date", tone: "neutral" },
 };
+
+/** The couple's own guest-list planning status (not an RSVP). */
+export const GUEST_LIST_STATUS: Record<"coming" | "maybe" | "cant_come", Word> = {
+  coming: { label: "Coming", tone: "good" },
+  maybe: { label: "Maybe invite", tone: "warn" },
+  cant_come: { label: "Invited – can’t come", tone: "bad" },
+};

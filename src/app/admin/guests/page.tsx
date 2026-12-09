@@ -1,11 +1,13 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import { GuestListClient } from "@/components/admin/guests/guest-list-client";
+import { ListStatusTotalsCard } from "@/components/admin/guests/list-status";
 import { GUESTS_SUBNAV } from "@/components/admin/guests/nav";
 import { LinkButton, Notice, PageHeader, SubNav, buttonClass } from "@/components/ui";
 import { db, schema } from "@/db";
 import { requireHost } from "@/lib/auth";
 import type { GuestListHousehold } from "@/lib/guests/filter";
+import { countListStatuses } from "@/lib/guests/list-status";
 import { formatGuestSummary } from "@/lib/guests/status";
 import {
   guestEventStatus,
@@ -21,14 +23,20 @@ import { computeStats } from "@/lib/stats";
 export default async function GuestsPage() {
   const { wedding } = await requireHost();
 
-  const [snapshot, allTags] = await Promise.all([
+  const [snapshot, allTags, listRows] = await Promise.all([
     loadSnapshot(wedding.id),
     db
       .select({ id: schema.tags.id, name: schema.tags.name })
       .from(schema.tags)
       .where(eq(schema.tags.weddingId, wedding.id))
       .orderBy(asc(schema.tags.name)),
+    db
+      .select({ id: schema.guests.id, listStatus: schema.guests.listStatus })
+      .from(schema.guests)
+      .where(eq(schema.guests.weddingId, wedding.id)),
   ]);
+  const listStatusOf = new Map(listRows.map((r) => [r.id, r.listStatus]));
+  const listTotals = countListStatuses(listRows.map((r) => r.listStatus));
 
   const stats = computeStats(snapshot);
   const respMap = responsesMap(snapshot.responses);
@@ -58,6 +66,7 @@ export default async function GuestsPage() {
           ageGroup: m.ageGroup,
           isPlusOne: m.isPlusOne,
           tagIds: m.tagIds,
+          listStatus: listStatusOf.get(m.id) ?? null,
           eventStatuses: rsvpEvents
             .map((ev) => ({
               eventId: ev.id,
@@ -104,6 +113,7 @@ export default async function GuestsPage() {
           </Notice>
         </div>
       )}
+      {snapshot.guests.length > 0 && <ListStatusTotalsCard totals={listTotals} />}
       <GuestListClient households={households} tags={allTags} hasRsvpEvents={rsvpEvents.length > 0} />
     </div>
   );

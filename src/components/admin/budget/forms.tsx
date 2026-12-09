@@ -35,7 +35,7 @@ export function BudgetTotalForm({ budgetCents }: { budgetCents: number | null })
   const [state, action] = useActionState(saveBudgetTotalAction, null);
   return (
     <form action={action} className="flex flex-wrap items-end gap-3">
-      <Field label="Total budget" htmlFor="budget" error={state?.errors?.budget} className="w-48">
+      <Field label="Total budget" htmlFor="budget" error={state?.errors?.budget} className="w-full sm:w-48">
         <MoneyInput id="budget" name="budget" defaultValue={centsToInput(budgetCents)} placeholder="40,000" invalid={!!state?.errors?.budget} />
       </Field>
       <SubmitButton variant="secondary">Save budget</SubmitButton>
@@ -52,10 +52,10 @@ export function AddCategoryForm() {
   return (
     <form ref={ref} action={action} className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Category" htmlFor="new-category" error={state?.errors?.name} className="min-w-48 flex-1">
+        <Field label="Category" htmlFor="new-category" error={state?.errors?.name} className="w-full min-w-48 flex-1 sm:w-auto">
           <Input id="new-category" name="name" placeholder="e.g. Venue" invalid={!!state?.errors?.name} />
         </Field>
-        <Field label="Estimate" htmlFor="new-estimate" optional error={state?.errors?.estimate} className="w-40">
+        <Field label="Estimate" htmlFor="new-estimate" optional error={state?.errors?.estimate} className="w-full sm:w-40">
           <MoneyInput id="new-estimate" name="estimate" invalid={!!state?.errors?.estimate} />
         </Field>
         <SubmitButton>Add category</SubmitButton>
@@ -70,10 +70,10 @@ export function EditCategoryForm({ category }: { category: { id: string; name: s
   return (
     <form action={action} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="id" value={category.id} />
-      <Field label="Name" htmlFor={`cat-${category.id}`} error={state?.errors?.name} className="min-w-40 flex-1">
+      <Field label="Name" htmlFor={`cat-${category.id}`} error={state?.errors?.name} className="w-full min-w-40 flex-1 sm:w-auto">
         <Input id={`cat-${category.id}`} name="name" defaultValue={category.name} invalid={!!state?.errors?.name} />
       </Field>
-      <Field label="Estimate" htmlFor={`est-${category.id}`} error={state?.errors?.estimate} className="w-36">
+      <Field label="Estimate" htmlFor={`est-${category.id}`} error={state?.errors?.estimate} className="w-full sm:w-36">
         <MoneyInput id={`est-${category.id}`} name="estimate" defaultValue={centsToInput(category.estimateCents)} invalid={!!state?.errors?.estimate} />
       </Field>
       <SubmitButton variant="secondary" size="sm" className="mb-1">
@@ -100,13 +100,13 @@ export function VendorForm({ vendor, categories }: { vendor?: EditableVendor; ca
   const [state, action] = useActionState(saveVendorAction, null);
   const e = state?.errors ?? {};
   return (
-    <form action={action} className="max-w-2xl space-y-5">
+    <form action={action} className="@container max-w-2xl space-y-5">
       {vendor && <input type="hidden" name="id" value={vendor.id} />}
       <FormMessage state={state} />
       <Field label="Vendor name" htmlFor="vendor-name" error={e.name}>
         <Input id="vendor-name" name="name" defaultValue={vendor?.name} placeholder="e.g. Cedar & Vine Catering" invalid={!!e.name} required />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @md:grid-cols-2">
         <Field label="Budget category" htmlFor="vendor-category" optional error={e.categoryId} hint={categories.length === 0 ? "Add categories on the Budget tab to group costs." : undefined}>
           <Select id="vendor-category" name="categoryId" defaultValue={vendor?.categoryId ?? ""}>
             <option value="">No category</option>
@@ -130,7 +130,7 @@ export function VendorForm({ vendor, categories }: { vendor?: EditableVendor; ca
           { value: "booked", label: "Booked", hint: "Counted in your budget, with its payments on your schedule." },
         ]}
       />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @md:grid-cols-2">
         <Field label="Contact person" htmlFor="vendor-contact" optional>
           <Input id="vendor-contact" name="contactName" defaultValue={vendor?.contactName ?? ""} />
         </Field>
@@ -162,10 +162,10 @@ export function AddPaymentForm({ vendorId }: { vendorId: string }) {
   const ref = useResetOnSuccess(state);
   const e = state?.errors ?? {};
   return (
-    <form ref={ref} action={action} className="space-y-4">
+    <form ref={ref} action={action} className="@container space-y-4">
       <input type="hidden" name="vendorId" value={vendorId} />
       <FormMessage state={state} />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 @xl:grid-cols-3">
         <Field label="Payment" htmlFor="pay-label" error={e.label}>
           <Input id="pay-label" name="label" placeholder="e.g. Deposit, Final balance" invalid={!!e.label} />
         </Field>

@@ -1,3 +1,4 @@
+import type { GuestListStatus } from "@/db/schema";
 import { normalizeName } from "@/lib/rsvp/lookup";
 import type { GuestEventStatus, HouseholdRsvpState } from "@/lib/rsvp/model";
 
@@ -16,6 +17,8 @@ export type GuestListMember = {
   isPlusOne: boolean;
   tagIds: string[];
   eventStatuses: GuestListEventStatus[];
+  /** The couple's Coming / Maybe invite / Can't come tag; null = not set. */
+  listStatus: GuestListStatus | null;
 };
 
 export type GuestListHousehold = {
@@ -31,6 +34,8 @@ export type GuestFilter = {
   query?: string;
   tagId?: string;
   rsvpState?: HouseholdRsvpState | "all" | "";
+  /** Households with at least one person tagged this way ("none" = not set yet). */
+  listStatus?: GuestListStatus | "none" | "all" | "";
 };
 
 /**
@@ -42,11 +47,14 @@ export function filterHouseholds(households: GuestListHousehold[], filter: Guest
   const normQuery = rawQuery ? normalizeName(rawQuery) : "";
   const tagId = filter.tagId && filter.tagId !== "all" ? filter.tagId : null;
   const rsvpState = filter.rsvpState && filter.rsvpState !== "all" ? filter.rsvpState : null;
+  const listStatus = filter.listStatus && filter.listStatus !== "all" ? filter.listStatus : null;
 
   return households.filter((h) => {
     if (rsvpState && h.rsvpState !== rsvpState) return false;
 
     if (tagId && !h.members.some((m) => m.tagIds.includes(tagId))) return false;
+
+    if (listStatus && !h.members.some((m) => (m.listStatus ?? "none") === listStatus)) return false;
 
     if (rawQuery) {
       const labelMatches =

@@ -1,0 +1,1 @@
+ALTER TABLE `guests` ADD `list_status` text;
