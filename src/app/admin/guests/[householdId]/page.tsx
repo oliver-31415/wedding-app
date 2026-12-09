@@ -29,7 +29,7 @@ export default async function HouseholdPage({ params }: PageProps<"/admin/guests
   const [snapshot, guestPhones, allTags, activity] = await Promise.all([
     loadSnapshot(wedding.id),
     db
-      .select({ id: schema.guests.id, phone: schema.guests.phone })
+      .select({ id: schema.guests.id, phone: schema.guests.phone, invitedTo: schema.guests.invitedTo })
       .from(schema.guests)
       .where(and(eq(schema.guests.householdId, householdId), eq(schema.guests.weddingId, wedding.id))),
     db
@@ -48,6 +48,7 @@ export default async function HouseholdPage({ params }: PageProps<"/admin/guests
   if (!slice) notFound();
 
   const phoneById = new Map(guestPhones.map((g) => [g.id, g.phone]));
+  const invitedToById = new Map(guestPhones.map((g) => [g.id, g.invitedTo]));
   const label = householdLabel(householdRow, slice.guests);
   const rsvpState = householdRsvpState(slice.guests, snapshot.events, responsesMap(slice.responses));
   const stateMeta = HOUSEHOLD_STATE_META[rsvpState];
@@ -63,6 +64,7 @@ export default async function HouseholdPage({ params }: PageProps<"/admin/guests
       phone: phoneById.get(g.id) ?? "",
       isChild: g.ageGroup === "child",
       tagIds: g.tagIds,
+      invitedTo: invitedToById.get(g.id) ?? "ceremony_reception",
     }));
 
   const plusOnes = slice.guests

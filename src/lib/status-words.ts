@@ -67,3 +67,9 @@ export const GUEST_LIST_STATUS: Record<"coming" | "maybe" | "cant_come", Word> =
   maybe: { label: "Maybe invite", tone: "warn" },
   cant_come: { label: "Invited – can’t come", tone: "bad" },
 };
+
+/** Which part of the day someone is on the couple's planning list for. */
+export const GUEST_INVITED_TO: Record<"ceremony_reception" | "ceremony", string> = {
+  ceremony_reception: "Ceremony + reception",
+  ceremony: "Ceremony only",
+};

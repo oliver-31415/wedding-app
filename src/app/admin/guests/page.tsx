@@ -7,7 +7,7 @@ import { LinkButton, Notice, PageHeader, SubNav, buttonClass } from "@/component
 import { db, schema } from "@/db";
 import { requireHost } from "@/lib/auth";
 import type { GuestListHousehold } from "@/lib/guests/filter";
-import { countListStatuses } from "@/lib/guests/list-status";
+import { countGuestListPlan } from "@/lib/guests/list-status";
 import { formatGuestSummary } from "@/lib/guests/status";
 import {
   guestEventStatus,
@@ -31,12 +31,17 @@ export default async function GuestsPage() {
       .where(eq(schema.tags.weddingId, wedding.id))
       .orderBy(asc(schema.tags.name)),
     db
-      .select({ id: schema.guests.id, listStatus: schema.guests.listStatus })
+      .select({
+        id: schema.guests.id,
+        invitedTo: schema.guests.invitedTo,
+        ceremonyStatus: schema.guests.ceremonyStatus,
+        receptionStatus: schema.guests.receptionStatus,
+      })
       .from(schema.guests)
       .where(eq(schema.guests.weddingId, wedding.id)),
   ]);
-  const listStatusOf = new Map(listRows.map((r) => [r.id, r.listStatus]));
-  const listTotals = countListStatuses(listRows.map((r) => r.listStatus));
+  const planOf = new Map(listRows.map((r) => [r.id, r]));
+  const listTotals = countGuestListPlan(listRows);
 
   const stats = computeStats(snapshot);
   const respMap = responsesMap(snapshot.responses);
@@ -66,7 +71,9 @@ export default async function GuestsPage() {
           ageGroup: m.ageGroup,
           isPlusOne: m.isPlusOne,
           tagIds: m.tagIds,
-          listStatus: listStatusOf.get(m.id) ?? null,
+          invitedTo: planOf.get(m.id)?.invitedTo ?? "ceremony_reception",
+          ceremonyStatus: planOf.get(m.id)?.ceremonyStatus ?? null,
+          receptionStatus: planOf.get(m.id)?.receptionStatus ?? null,
           eventStatuses: rsvpEvents
             .map((ev) => ({
               eventId: ev.id,

@@ -334,7 +334,29 @@ await job(doorsItem, 1, { title: "Collect the gifts and cards", notes: "Take the
   const everyone = await db.select({ id: schema.guests.id }).from(schema.guests).where(eq(schema.guests.weddingId, weddingId));
   const pattern = ["coming", "coming", "coming", "maybe", "coming", "cant_come", "maybe", "coming"] as const;
   for (const [i, g] of everyone.entries()) {
-    if (i < pattern.length) await db.update(schema.guests).set({ listStatus: pattern[i] }).where(eq(schema.guests.id, g.id));
+    if (i < pattern.length) {
+      await db
+        .update(schema.guests)
+        .set({ ceremonyStatus: pattern[i] === "cant_come" ? "maybe" : pattern[i], receptionStatus: pattern[i] })
+        .where(eq(schema.guests.id, g.id));
+    }
+  }
+  // One ceremony-only household so the demo shows both sections.
+  const [h] = await db
+    .insert(schema.households)
+    .values({ id: newId(), weddingId, envelopeName: "Mr & Mrs Okafor", inviteToken: newToken() })
+    .returning();
+  for (const [position, firstName] of ["Grace", "Samuel"].entries()) {
+    await db.insert(schema.guests).values({
+      id: newId(),
+      weddingId,
+      householdId: h.id,
+      firstName,
+      lastName: "Okafor",
+      invitedTo: "ceremony",
+      ceremonyStatus: position === 0 ? "coming" : "maybe",
+      position,
+    });
   }
 }
 

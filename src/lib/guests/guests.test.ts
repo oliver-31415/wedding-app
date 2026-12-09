@@ -48,8 +48,8 @@ describe("filterHouseholds", () => {
       plusOnesRemaining: 0,
       rsvpState: "complete",
       members: [
-        { id: "g1", firstName: "David", lastName: "Jones", email: "david@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-fam"], eventStatuses: [], listStatus: "coming" },
-        { id: "g2", firstName: "Nathan", lastName: "Jones", email: null, ageGroup: "child", isPlusOne: false, tagIds: ["t-fam"], eventStatuses: [], listStatus: null },
+        { id: "g1", firstName: "David", lastName: "Jones", email: "david@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-fam"], eventStatuses: [], invitedTo: "ceremony_reception" as const, ceremonyStatus: "coming" as const, receptionStatus: "coming" as const },
+        { id: "g2", firstName: "Nathan", lastName: "Jones", email: null, ageGroup: "child", isPlusOne: false, tagIds: ["t-fam"], eventStatuses: [], invitedTo: "ceremony_reception" as const, ceremonyStatus: null, receptionStatus: null },
       ],
     },
     {
@@ -59,7 +59,7 @@ describe("filterHouseholds", () => {
       plusOnesRemaining: 1,
       rsvpState: "not_started",
       members: [
-        { id: "g3", firstName: "José", lastName: "García", email: "jose@mail.test", ageGroup: "adult", isPlusOne: false, tagIds: ["t-friends"], eventStatuses: [], listStatus: null },
+        { id: "g3", firstName: "José", lastName: "García", email: "jose@mail.test", ageGroup: "adult", isPlusOne: false, tagIds: ["t-friends"], eventStatuses: [], invitedTo: "ceremony" as const, ceremonyStatus: "maybe" as const, receptionStatus: "maybe" as const },
       ],
     },
     {
@@ -69,8 +69,8 @@ describe("filterHouseholds", () => {
       plusOnesRemaining: 0,
       rsvpState: "partial",
       members: [
-        { id: "g4", firstName: "Robert", lastName: "Callahan", email: "rob@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-party", "t-friends"], eventStatuses: [], listStatus: null },
-        { id: "g5", firstName: "Maria", lastName: "Callahan", email: "maria@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-friends"], eventStatuses: [], listStatus: null },
+        { id: "g4", firstName: "Robert", lastName: "Callahan", email: "rob@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-party", "t-friends"], eventStatuses: [], invitedTo: "ceremony_reception" as const, ceremonyStatus: null, receptionStatus: null },
+        { id: "g5", firstName: "Maria", lastName: "Callahan", email: "maria@example.com", ageGroup: "adult", isPlusOne: false, tagIds: ["t-friends"], eventStatuses: [], invitedTo: "ceremony_reception" as const, ceremonyStatus: null, receptionStatus: null },
       ],
     },
   ];
@@ -78,8 +78,13 @@ describe("filterHouseholds", () => {
   it("matches by household label, member name (including accents), and email", () => {
     expect(filterHouseholds(sample, { query: "jones family" }).map((h) => h.id)).toEqual(["h1"]);
     expect(filterHouseholds(sample, { query: "nathan" }).map((h) => h.id)).toEqual(["h1"]);
-    expect(filterHouseholds(sample, { listStatus: "coming" }).map((h) => h.id)).toEqual(["h1"]);
-    expect(filterHouseholds(sample, { listStatus: "none" }).map((h) => h.id)).toEqual(["h1", "h2", "h3"]);
+    expect(filterHouseholds(sample, { listStatus: "ceremony:coming" }).map((h) => h.id)).toEqual(["h1"]);
+    expect(filterHouseholds(sample, { listStatus: "ceremony:none" }).map((h) => h.id)).toEqual(["h1", "h3"]);
+    expect(filterHouseholds(sample, { listStatus: "ceremony:maybe" }).map((h) => h.id)).toEqual(["h2"]);
+    // Ceremony-only guests don't count for reception filters.
+    expect(filterHouseholds(sample, { listStatus: "reception:maybe" }).map((h) => h.id)).toEqual([]);
+    expect(filterHouseholds(sample, { invitedTo: "ceremony" }).map((h) => h.id)).toEqual(["h2"]);
+    expect(filterHouseholds(sample, { invitedTo: "ceremony_reception" }).map((h) => h.id)).toEqual(["h1", "h3"]);
     expect(filterHouseholds(sample, { query: "jose garcia" }).map((h) => h.id)).toEqual(["h2"]);
     expect(filterHouseholds(sample, { query: "maria@example" }).map((h) => h.id)).toEqual(["h3"]);
   });
